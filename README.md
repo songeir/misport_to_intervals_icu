@@ -2,6 +2,38 @@
 
 将中国大陆区小米运动健康的每日健康数据和运动记录同步到 Intervals.icu。手机需先把手表记录同步到小米云。GitHub Actions 和 Docker 任选一种，避免重复运行。
 
+## 更新小米授权
+
+如果预览正常，无需定期更换 passToken。它没有已确认的固定有效期。登录失败时先排除网络故障，再按下面的步骤操作。不要把密码、二维码、令牌或完整登录响应发到聊天或 Issue。
+
+### 方法一 · 从小米官网登录
+
+1. 在自己电脑的浏览器中打开 [小米账号](https://id.mi.com/)，登录并完成验证。
+2. 在同一浏览器打开 [小米运动健康登录接口](https://account.xiaomi.com/pass/serviceLogin?_json=true&sid=miothealth)。如果显示 JSON，只取 `passToken` 字段的值，不复制引号。该非官方用法依赖登录状态，可能只返回登录提示或错误码，此时改用下面的扫码工具。
+3. 打开 [本仓库的 Actions Secrets](https://github.com/songeir/misync/settings/secrets/actions)，选择 MI_PASS_TOKEN 右侧的编辑按钮，粘贴并保存。同一账号通常不需要修改 MI_USER_ID。Fork 用户请进入自己的仓库，切勿把凭据提交给上游。
+4. 在 [MiSync 工作流](https://github.com/songeir/misync/actions/workflows/sync.yml) 点 Run workflow，选 preview。检查日志是否显示健康记录天数和运动统计，随后清理剪贴板和历史。真实同步使用 sync。
+
+### 方法二 · 在电脑上扫码
+
+下载并解压仓库源码，安装包含 Tk 的 Python 3.11 或 3.12。在解压目录运行以下命令（Windows）。工具只在本机显示二维码，直接与小米通信，不启动 NAS 或网页服务。
+
+```powershell
+py -m pip install httpx==0.28.1
+py renew.py
+```
+
+用手机小米账号扫一扫并确认。核对账号尾号后点击「复制 MI_PASS_TOKEN」，按上面的第 3、4 步更新。工具不会保存令牌或自动改 GitHub，剪贴板历史可能保存副本。二维码失效时关闭并重新运行。
+
+### 可选 · 账号密码登录（实验性）
+
+保留现有 MI_USER_ID，在仓库 Secrets 新建 MI_PASSWORD。不要把密码写到 Variables、工作流输入框或文件中。选择 password 手动运行一次，只验证小米登录和国区数据读取，不接触 Intervals、不更新 Secrets。验证码、短信或设备确认会阻止无人值守登录，程序不会重试或绕过验证。
+
+仅当单次检查成功且希望每次都用密码登录时，在 Settings → Secrets and variables → Actions → Variables 中把 MI_LOGIN 设为 password。每个定时任务会发起一次新登录，可能触发风控。删除该变量或设为 token 即恢复默认 passToken 模式。无需密码登录时可删除 MI_PASSWORD。请只在自己信任的私有仓库配置凭据。
+
+## 为什么旧活动仍只有平均心率
+
+预览里的「含心率曲线」表示小米侧有可用采样。预览不写入，正式同步也会跳过已存在的旧摘要。新运动使用运动时间段内的全天心率，按原始时间戳生成 FIT。采样可能是分钟级，无法据此还原逐秒心率。不会自动删除或重建旧活动。
+
 ## GitHub Actions
 
 1. 在仓库 Settings → Secrets and variables → Actions → Secrets 添加三个 Repository secrets。不要填到 Variables、代码、日志或工作流运行参数里。

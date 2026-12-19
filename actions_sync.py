@@ -60,7 +60,11 @@ async def main():
         days,cfg = settings(os.environ)
     except ValueError as exc:
         raise SystemExit(str(exc))
-    missing = [k for k in ("MI_USER_ID","MI_PASS_TOKEN","INTERVALS_API_KEY")
+    login = os.getenv("MI_LOGIN") or "token"
+    if login not in ("password","token"):
+        raise SystemExit("MI_LOGIN must be token or password")
+    secret = "MI_PASSWORD" if login=="password" else "MI_PASS_TOKEN"
+    missing = [k for k in ("MI_USER_ID",secret,"INTERVALS_API_KEY")
                if not os.getenv(k,"").strip()]
     if missing:
         msg = "Missing Actions secrets: " + ", ".join(missing)
@@ -72,6 +76,12 @@ async def main():
     print("正式同步" if live else "只读预览", days, "天",
           "跳过骑行" if cfg["SYNC_CYCLING"]=="false" else "包含骑行")
     summary = Summary()
+    if login=="password":
+        from mi_login import password_token,AuthError
+        try:
+            cfg["MI_PASS_TOKEN"] = await password_token(cfg["MI_USER_ID"],os.environ.pop("MI_PASSWORD"))
+        except AuthError as exc:
+            raise SystemExit(str(exc)) from None
     stage = "Intervals.icu"
     with tempfile.TemporaryDirectory() as tmp:
         os.environ["DATA_DIR"] = tmp
