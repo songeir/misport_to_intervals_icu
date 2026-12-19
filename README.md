@@ -10,8 +10,8 @@
 
 1. 在自己电脑的浏览器中打开 [小米账号](https://id.mi.com/)，登录并完成验证。
 2. 在同一浏览器打开 [小米运动健康登录接口](https://account.xiaomi.com/pass/serviceLogin?_json=true&sid=miothealth)。如果显示 JSON，只取 `passToken` 字段的值，不复制引号。该非官方用法依赖登录状态，可能只返回登录提示或错误码，此时改用下面的扫码工具。
-3. 打开 [本仓库的 Actions Secrets](https://github.com/songeir/misync/settings/secrets/actions)，选择 MI_PASS_TOKEN 右侧的编辑按钮，粘贴并保存。同一账号通常不需要修改 MI_USER_ID。Fork 用户请进入自己的仓库，切勿把凭据提交给上游。
-4. 在 [MiSync 工作流](https://github.com/songeir/misync/actions/workflows/sync.yml) 点 Run workflow，选 sync 正式同步。检查日志是否显示健康记录天数和运动统计，随后清理剪贴板和历史。
+3. 打开 自己仓库中的 Settings → Secrets and variables → Actions，选择 MI_PASS_TOKEN 右侧的编辑按钮，粘贴并保存。同一账号通常不需要修改 MI_USER_ID。Fork 用户请进入自己的仓库，切勿把凭据提交给上游。
+4. 在 自己仓库的 Actions → MiSync 点 Run workflow，选 sync 正式同步。检查日志是否显示 `MiSync completed.`，随后清理剪贴板和历史。
 
 ### 方法二 · 在电脑上扫码
 
@@ -41,7 +41,7 @@ py renew.py
 
 ## GitHub Actions
 
-1. 在仓库 Settings → Secrets and variables → Actions → Secrets 添加三个 Repository secrets。不要填到 Variables、代码、日志或工作流运行参数里。
+1. 建议将源码复制到自己的私有仓库，检查工作流和依赖后，在该仓库 Settings → Secrets and variables → Actions → Secrets 添加三个 Repository secrets。不要填到 Variables、代码、日志或工作流运行参数里。
 
    | Secret | 内容 |
    |---|---|
@@ -52,7 +52,7 @@ py renew.py
    从 NAS 迁移时，可以自行在原数据目录 settings.json 查看对应的 MI_USER_ID、MI_PASS_TOKEN 和 INTERVALS_KEY。只复制各自的值，第三项在 GitHub 使用上表名称。无需小米密码。
 2. 每小时第 17 分尝试正式同步。配齐凭据即可生效。手动在 Actions → MiSync → Run workflow 选择 sync 正式写入（默认）、test 离线自测或 password 单次密码验证。仅默认分支运行。days 可指定含今天的最近 1–31 天，北京时间。
 3. 以下 Repository variables 均可省略。SKIP_CYCLING 默认 true，跳过室内和户外骑行。SYNC_WELLNESS 与 SYNC_ACTIVITIES 默认 true，可单独设为 false。SYNC_DAYS 默认 3。
-4. 同步每日健康可能覆盖同日同名指标。每次运行使用临时目录，日志只显示统计和错误类型，不保存 FIT 或数据库到 Actions 缓存。
+4. 同步每日健康可能覆盖同日同名指标。每次运行使用临时目录，同步脚本仅报告完成或简要错误，不输出运动项目、数量或心率，不保存 FIT 或数据库到 Actions 缓存。
 
 ## Docker Compose 安装
 

@@ -1,5 +1,11 @@
 import unittest
-from actions_sync import settings, Summary
+import asyncio
+import contextlib
+import io
+import os
+import sys
+from unittest.mock import patch
+from actions_sync import settings, main
 
 
 class ActionsTests(unittest.TestCase):
@@ -20,8 +26,25 @@ class ActionsTests(unittest.TestCase):
             with self.assertRaises(ValueError):
                 settings(opts)
 
-    def test_private_summary(self):
-        s=Summary()
-        s.write("正式同步 date 健康记录天数 3\n运动 室内健身 date FIT · 心率 74 点\n")
-        s.write("date 室内骑行 · 已按设置跳过骑行\n")
-        self.assertEqual(s.counts,{"健康记录天数":3,"含心率曲线":1,"已按设置跳过骑行":1})
+    def test_private_output(self):
+        async def fake(*args):
+            print("private activity 123")
+            print("private samples", file=sys.stderr)
+
+        output = io.StringIO()
+        env = dict(MI_PASS_TOKEN="example", MI_USER_ID="123", INTERVALS_API_KEY="dummy")
+        with patch.dict(os.environ, env, clear=True), patch("actions_sync.run", fake):
+            with contextlib.redirect_stdout(output), contextlib.redirect_stderr(output):
+                asyncio.run(main())
+        self.assertEqual(output.getvalue().strip(), "MiSync completed.")
+
+    def test_private_error(self):
+        async def fail(*args):
+            raise RuntimeError("private error details")
+
+        env = dict(MI_PASS_TOKEN="example", MI_USER_ID="123", INTERVALS_API_KEY="dummy")
+        with patch.dict(os.environ, env, clear=True), patch("actions_sync.run", fail):
+            with self.assertRaises(SystemExit) as error:
+                asyncio.run(main())
+        self.assertNotIn("private", str(error.exception))
+        self.assertIn("RuntimeError", str(error.exception))

@@ -4,7 +4,6 @@ import contextlib
 import logging
 import os
 import tempfile
-from collections import Counter
 from sync import run
 
 
@@ -31,30 +30,6 @@ def settings(env):
     return int(raw),cfg
 
 
-class Summary:
-    def __init__(self):
-        self.counts = Counter()
-        self.line = ""
-
-    def write(self, text):
-        self.line += text
-        while "\n" in self.line:
-            row,self.line = self.line.split("\n",1)
-            for label in ("健康记录天数","已按设置跳过骑行","未识别","已存在","服务端已去重","已上传","已补心率","补写权限不足","明细读取失败","运动文件心率"):
-                if label in row:
-                    if label=="健康记录天数":
-                        self.counts[label] = int(row.split()[-1])
-                    else:
-                        self.counts[label] += 1
-                    break
-            if row.startswith("运动 ") and "FIT · 心率" in row:
-                self.counts["含心率曲线"] += 1
-        return len(text)
-
-    def flush(self):
-        pass
-
-
 async def main():
     try:
         days,cfg = settings(os.environ)
@@ -72,9 +47,6 @@ async def main():
             print("::notice::"+msg+"; no sync performed")
             return
         raise SystemExit(msg)
-    print("正式同步", days, "天",
-          "跳过骑行" if cfg["SYNC_CYCLING"]=="false" else "包含骑行")
-    summary = Summary()
     if login=="password":
         from mi_login import password_token,AuthError
         try:
@@ -85,14 +57,14 @@ async def main():
     with tempfile.TemporaryDirectory() as tmp:
         os.environ["DATA_DIR"] = tmp
         try:
-            with contextlib.redirect_stdout(summary):
+            with open(os.devnull, "w") as sink, contextlib.redirect_stdout(sink), contextlib.redirect_stderr(sink):
                 await run(days,cfg,"intervals")
                 stage = "Mi Fitness / Intervals.icu"
                 await run(days,cfg)
         except Exception as exc:
             status = getattr(getattr(exc,"response",None),"status_code","")
             raise SystemExit(f"{stage} failed ({type(exc).__name__} {status}). Check credentials and connectivity.") from None
-    print("完成",dict(summary.counts))
+    print("MiSync completed.")
 
 
 if __name__=="__main__":
