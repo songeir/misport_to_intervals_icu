@@ -2,7 +2,10 @@ services:
   misync:
     build: .
     restart: unless-stopped
-    env_file: .env
+    ports:
+      - "${LAN_IP:-127.0.0.1}:${PORT:-18443}:8443"
+    environment:
+      LAN_IP: "${LAN_IP:-127.0.0.1}"
     volumes:
       - ./data:/data
     logging:

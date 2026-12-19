@@ -1,4 +1,11 @@
 *
 !sync.py
+!hr.py
+!test_hr.py
 !test_sync.py
 !Dockerfile
+!manager.py
+!test_manager.py
+!index.html
+!miqr.py
+!test_qr.py

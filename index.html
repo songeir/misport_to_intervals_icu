@@ -1,0 +1,146 @@
+<!doctype html>
+<html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>MiSync · 同步管理</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f3f6f5;color:#192e32;font:15px/1.6 system-ui,"Microsoft YaHei",sans-serif}button,input,select{font:inherit;color:inherit}button,select,label{cursor:pointer}button{background:white;border:1px solid #d7e1de;border-radius:9px;font-weight:600;padding:9px 16px}button:hover{background:#edf6f3}button:disabled{opacity:.45;cursor:default}.primary{background:#08775f;color:white;border-color:#08775f}.primary:hover{background:#055a49}input:not([type=checkbox]),select{background:white;border:1px solid #d5dfdd;border-radius:9px;padding:10px 12px;min-width:0;width:100%;margin:6px 0 14px}input:focus,select:focus{outline:2px solid #3ebd9b}input[type=checkbox]{accent-color:#08775f;width:18px;height:18px;vertical-align:middle;margin:0 8px 0 0}.flex,.brand,.row{display:flex;align-items:center;gap:10px}.row{justify-content:space-between}.brand{font-size:23px;letter-spacing:-.8px;font-weight:750}.mark{height:36px;width:36px}.wrap{max-width:1080px;margin:auto;width:92%}header{background:white;border-bottom:1px solid #e0e6e4;padding:16px 0}h1,h2,p{margin:0}h1{font-size:28px;letter-spacing:-.6px}h2{font-size:18px;margin-bottom:12px}small,p,.muted{color:#5e7274;font-size:14px}small{display:block}a{color:#00785e}main{padding:30px 0 60px}.card{background:white;border-radius:16px;padding:24px;border:1px solid #dfe7e4;margin-top:18px;box-shadow:0 3px 8px #16453604}.hero{background:#103e3c;color:white;border-radius:18px;padding:28px;position:relative;overflow:hidden;isolation:isolate}.hero p,.hero small{color:#bbdad2}.hero svg{position:absolute;bottom:0;right:0;width:70%;z-index:-1}.hero h1{margin:8px 0}.hero .flex{margin-top:20px;flex-wrap:wrap}.hero button{color:#143d39}.hero .primary{background:#95f1c9;border-color:transparent}.badge{display:inline-block;background:#e5f6ee;color:#096346;border-radius:30px;font-size:13px;padding:4px 12px;white-space:nowrap}.idle{background:#eef2f2;color:#52696d}.warn{background:#fff0ce;color:#815114}.grid{display:grid;grid-template-columns:1fr 1fr;gap:18px}.section{padding:16px 0;border-top:1px solid #e9eeec}.section:last-child{padding-bottom:0}.section b{font-size:15px}.toggle{appearance:none;position:relative;border-radius:18px;background:#c6d2d1;width:42px!important;height:24px!important;flex:none;margin:0!important;cursor:pointer}.toggle:checked{background:#08775f}.toggle:after{content:"";position:absolute;width:18px;height:18px;left:3px;top:3px;background:white;border-radius:50%;transition:.16s}.toggle:checked:after{left:21px}.options{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:12px}.options label{border:1px solid #e3ebe7;padding:10px;border-radius:9px}.options label:has(:checked){background:#f0faf6;border-color:#b7e3d3}.options label:has(:disabled){opacity:.45}.bar{margin-top:16px}.bar button{padding-inline:28px}.link{border:none;color:#066852;background:none;padding:6px 0}.help{padding:12px 0;font-size:14px;color:#57706f}.help summary{cursor:pointer}summary{cursor:pointer}pre{white-space:pre-wrap;font-size:13px;background:#eff4f2;padding:14px;border-radius:9px;overflow-wrap:anywhere}.empty{text-align:center;padding:26px 0;color:#687a78}.notice{position:fixed;bottom:24px;left:50%;transform:translateX(-50%);box-shadow:0 5px 20px #0002;border-radius:12px;color:white;background:#153d37;padding:14px 22px;z-index:9;max-width:92vw;width:max-content}.notice.bad{background:#912e26}#gate{max-width:480px;margin:8vh auto}#gate .card{padding:30px;margin-top:12px}#gate .primary{width:100%;margin-top:8px}#gate p{margin-bottom:18px}#gate .hero{padding-bottom:36px}#gate .hero svg{width:92%;opacity:.75}.meta{font-size:13px;margin-left:12px;font-weight:400;color:#66817c;letter-spacing:0}.logline{display:flex;align-items:center;gap:12px;flex-wrap:wrap}.logline small{margin-left:auto}.thin{font-size:13px;padding:6px 11px}.right{text-align:right}.error{color:#ad3c2b;font-size:14px}[hidden]{display:none!important}@media(max-width:720px){.grid{display:block}.card,.hero,#gate .card{padding:18px}h1{font-size:24px}main{padding-top:18px}.meta{display:none}.hero svg{opacity:.38;width:100%}.logline small{width:100%}.bar{align-items:flex-start}.bar button{white-space:nowrap;padding:10px 16px}#gate{margin:3vh auto}.options{gap:6px}.options label{font-size:14px}.hero .flex{gap:6px}.hero button{padding:8px 12px}}
+.scanbox{margin:14px 0;background:#f4f8f6;border-radius:12px;padding:16px}.scanbox button{width:100%}.scanbox p{margin-bottom:12px}dialog{width:min(94%,420px);border:none;border-radius:20px;color:inherit;padding:25px;text-align:center}dialog::backdrop{background:#09282488}dialog img{width:min(100%,260px);margin:14px auto}dialog .flex{justify-content:center;margin-top:20px}dialog p{min-height:46px}dialog small{margin-top:8px}.manual summary{color:#076953;cursor:pointer;padding:8px 0}
+</style>
+<header><div class="wrap row"><div class="brand"><svg class="mark" viewBox="0 0 40 40"><rect width="40" height="40" rx="12" fill="#08775f"/><path d="M5 22h7l4-11 7 19 4-11h8" fill="none" stroke="#b0ffdb" stroke-width="3.4" stroke-linejoin="round" stroke-linecap="round"/></svg>MiSync <span class="meta">小米运动健康 → Intervals.icu</span></div><button id="logout" class="link" hidden>退出登录</button></div></header>
+<template id="art"><svg viewBox="0 0 600 180" fill="none" aria-hidden="true"><path fill="#18534c" d="M0 180 100 138 152 145 295 55 354 84 424 31 600 142V180Z"/><path fill="#1b6457" d="M140 180 240 116 290 136 398 76 433 94 516 44 600 88V180Z"/><path d="M0 152C100 152 132 122 207 122S299 145 367 97 425 124 482 81 534 55 600 23" stroke="#91f6c6" stroke-width="3" stroke-linecap="round"/><circle cx="482" cy="81" r="14" fill="#95f1c9" opacity=".2"/><circle cx="482" cy="81" r="6" fill="#95f1c9" stroke="#103e3c" stroke-width="3"/></svg></template>
+<main class="wrap">
+<section id="gate" hidden><div class="hero"><small>个人同步服务 · 中国大陆</small><h1 id="welcome">登录 MiSync</h1></div>
+<form class="card" id="login"><div id="activate"><h2>首次设置</h2><p>在 Unraid 的 Docker 页面打开 misync 容器日志，复制首次激活码。设置密码后，激活码即失效。</p>
+<label>一次性激活码<input id="code" type="password" autocomplete="one-time-code"></label></div>
+<label><span id="pwTitle">管理密码</span><input required id="pw" type="password" autocomplete="current-password" minlength="12" placeholder="至少 12 位"></label>
+<div class="error" id="loginError"></div><button class="primary" id="enter">登录</button><small style="margin-top:14px">使用独立的 MiSync 密码，请勿输入 NAS 或小米账号密码。</small></form></section>
+<section id="dash" hidden><div class="hero"><div class="flex" style="margin:0"><span class="badge" id="mode"></span><small id="schedule"></small></div><h1 id="headline"></h1><p id="subtitle"></p>
+<div class="flex"><button class="primary" id="preview">立即预览</button><button id="send" hidden>立即同步</button><button id="toLogs">查看日志 ↓</button></div></div>
+<form id="settings"><div class="grid">
+<div class="card"><h2>账号连接</h2>
+<div class="section"><div class="row"><b>小米运动健康 · 国区</b><span id="miBadge" class="badge"></span></div>
+<div class="scanbox"><p>在电脑上显示二维码，用手机确认登录。验证通过后，凭据将保存在此 NAS。</p><button class="primary" type="button" id="scanStart">扫码连接小米账号</button></div>
+<details class="manual"><summary>手动填写凭据（备用）</summary>
+<details class="help"><summary>如何获取小米凭据？</summary>在电脑浏览器登录 <a href="https://account.xiaomi.com/" target="_blank" rel="noreferrer">小米账号</a>，从开发者工具的 Cookie 列表中找到本人账号的 userId 和 passToken。只填写这两项，不要粘贴整段 Cookie。此接口为非官方接口，授权失效时需要更新。</details>
+<label>小米用户 ID<input id="MI_USER_ID" inputmode="numeric" autocomplete="off" placeholder="数字 userId"></label>
+<label>passToken<input id="MI_PASS_TOKEN" type="password" autocomplete="new-password"></label></details><div class="row"><button class="link" type="button" id="checkMi">验证小米登录</button><label id="removeMi"><input type="checkbox" id="clearMi">清除凭据</label></div></div>
+<div class="section"><div class="row"><b>Intervals.icu</b><span class="badge" id="keyBadge"></span></div><p class="help">仅正式同步需要。在 <a href="https://intervals.icu/settings" target="_blank" rel="noreferrer">Intervals.icu 设置</a> 中获取 API Key。</p>
+<label>API Key<input id="INTERVALS_KEY" type="password" autocomplete="new-password"></label>
+<div class="row"><button class="link" type="button" id="checkKey">验证读取权限</button><label id="removeKey"><input type="checkbox" id="clearKey">清除密钥</label></div></div>
+<small class="section">凭据保存在 NAS 数据目录，页面不会回显。保存后再验证，测试结果见任务日志。</small></div>
+<div class="card"><h2>同步内容</h2>
+<label class="row section"><span><b>每日健康</b><small>步数、睡眠时长与评分、静息心率</small></span><input type="checkbox" class="toggle" id="wellness"></label>
+<div class="section"><div class="row"><b>运动记录</b><button class="link" type="button" id="selectAll">全选 / 清空</button></div><small>勾选的运动会附带运动时段内的全天心率采样，少于两点时只传摘要。预览日志可下载 FIT，已同步活动不会重传。未知类型自动跳过。</small><div id="sports" class="options"></div></div>
+<div class="section"><label class="row"><span><b>跳过所有骑行</b><small>使用独立码表时建议开启，以免重复记录。</small></span><input class="toggle" type="checkbox" id="skipCycling"></label><div id="rides" class="options"></div><small id="rideNote" style="margin-top:10px"></small></div></div>
+</div>
+<div class="card"><h2>运行方式</h2><div class="grid"><div><label>每次检查的天数<input id="days" type="number" min="1" max="31" required></label><small>最近 1–31 天，含今天，按北京时间计算。</small></div>
+<div><label class="row section"><span><b>每小时自动运行</b><small>开启后约一小时执行首次任务</small></span><input type="checkbox" id="auto" class="toggle"></label>
+<label class="row section"><span><b>允许写入 Intervals.icu</b><small>关闭时仅预览。写入可能覆盖同日同名健康指标。</small></span><input type="checkbox" id="live" class="toggle"></label></div></div></div>
+<div class="row bar"><small id="dirty">配置已保存</small><button class="primary" id="save">保存设置</button></div></form>
+<div class="card" id="activity"><div class="row"><h2 style="margin:0">任务日志</h2><button class="thin" id="refresh">刷新</button></div><p style="margin-bottom:16px">最近 60 次任务 · 北京时间</p><div id="logs"></div></div>
+</section></main><div id="toast" role="status" hidden class="notice"></div>
+<dialog id="scanDialog" aria-labelledby="scanTitle"><h2 id="scanTitle">小米账号扫码登录</h2><p id="scanText" role="status"></p>
+<img hidden id="scanImage" alt="小米账号登录二维码"><small id="scanTime"></small>
+<small>只扫描自己发起的二维码，请勿分享截图。确认后会读取当天步数以验证权限。</small>
+<div class="flex"><button id="scanClose">取消</button><button id="scanRefresh" class="primary" hidden>重新获取</button></div></dialog>
+<script>
+const $=id=>document.getElementById(id), keys=['MI_USER_ID','MI_PASS_TOKEN','INTERVALS_KEY'], flags=['wellness','skipCycling','auto','live','clearMi','clearKey'];
+let state,changed=false,timer,lastLogs='',loaded=false;
+document.querySelectorAll('.hero').forEach(el=>el.append($('art').content.cloneNode(true)));
+const names={Run:'跑步',Walk:'步行',Hike:'徒步',Swim:'游泳',WeightTraining:'力量训练',Yoga:'瑜伽',Fitness:'室内健身',Ride:'户外骑行',VirtualRide:'室内 / 虚拟'};
+for(const [id,name] of Object.entries(names)){
+ const label=document.createElement('label'),box=document.createElement('input');box.type='checkbox';box.id=id;label.append(box,name);$(id.endsWith('Ride')?'rides':'sports').append(label)
+}
+function note(t,bad=false){clearTimeout(timer);$('toast').hidden=false;$('toast').textContent=t;$('toast').classList.toggle('bad',bad);timer=setTimeout(()=>$('toast').hidden=true,4200)}
+async function api(path,data){
+ const r=await fetch('/'+path,data?{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(data)}:{});
+ if(r.status===401)location.reload();const j=await r.json();if(!r.ok)throw Error(j.error||'请求失败');return j
+}
+function rides(){
+ const skip=$('skipCycling').checked;
+ for(const id of ['Ride','VirtualRide']){$(id).disabled=skip;if(skip)$(id).checked=false}
+ $('rideNote').textContent=skip?'所有骑行均跳过，骑行当天的健康指标照常处理。':'请勾选要同步的骑行类型。未勾选的项目仍会跳过。'
+}
+function edited(){changed=true;$('dirty').textContent='更改尚未保存，请保存后再运行';rides()}
+$('settings').oninput=edited;
+$('selectAll').onclick=()=>{const items=[...$('sports').querySelectorAll('input')],v=!items.every(e=>e.checked);items.forEach(e=>e.checked=v);edited()};
+function logs(rows){
+ if(JSON.stringify(rows)===lastLogs)return;lastLogs=JSON.stringify(rows);$('logs').replaceChildren();
+ if(!rows.length){$('logs').textContent='暂无任务。保存小米凭据后，点击「立即预览」。';$('logs').className='empty';return}
+ $('logs').className='';
+ for(const [at,task,ok,details] of rows){
+  const d=document.createElement('details'),s=document.createElement('summary'),b=document.createElement('span'),a=document.createElement('small'),p=document.createElement('pre');
+  d.className='section';s.className='logline';b.className='badge'+(ok?'':' warn');b.textContent=ok?'成功':'失败';a.textContent=at;p.textContent=details||'无记录';s.append(b,task+'  ›',a);d.append(s,p);$('logs').append(d)
+  for(const m of details.matchAll(/^预览 (.+?) FIT .*misync-(\d{10})$/gm)){
+   const link=document.createElement('a');link.href='/fit/'+m[2];link.download='misync-'+m[2]+'.fit';link.textContent='下载 FIT · '+m[1];link.style.display='block';d.append(link)
+  }
+ }
+}
+async function load(reset=false){
+ const s=await api('state');state=s;
+ if('setup' in s){
+ if(loaded){location.reload();return}
+ $('gate').hidden=false;$('activate').hidden=!s.setup;$('code').required=s.setup;
+ if(s.setup){$('welcome').textContent='启用 MiSync';$('pwTitle').textContent='设置管理密码';$('pw').autocomplete='new-password';$('enter').textContent='激活并进入'}return}
+ loaded=true;$('gate').hidden=true;$('dash').hidden=$('logout').hidden=false;
+ if(reset){
+  for(const id of flags)$(id).checked=!!s[id];
+  for(const id in names)$(id).checked=s.sports.includes(id);
+  for(const id of keys){$(id).value='';$(id).placeholder=(id===keys[2]?s.key:s.mi)?'已保存，留空保持不变':id===keys[0]?'数字 userId':'请输入'+(id===keys[1]?' passToken':' API Key')}
+  $('days').value=s.days;changed=false;$('dirty').textContent='设置与凭据仅保存在本机';rides()
+ }
+ for(const k of ['mi','key']){let b=$(k+'Badge');b.className='badge'+(s[k]?'':' idle');b.textContent=s[k]?'已配置':'待配置'}
+ $('removeMi').hidden=!s.mi;$('removeKey').hidden=!s.key;
+ $('scanStart').textContent=s.mi?'重新扫码授权':'扫码连接小米账号';$('scanStart').disabled=s.busy;
+ $('mode').textContent=s.live?'正式同步':'仅预览';$('mode').className='badge'+(s.live?' warn':'');
+ $('schedule').textContent=s.auto?'每小时 · 下次约 '+(s.nextRun||'即将开始'):'手动运行';
+ $('headline').textContent=s.busy?'任务运行中':!s.mi?'连接小米运动健康':s.live?'同步服务已就绪':'先预览，再同步';
+ $('subtitle').textContent='最近 '+s.days+' 天 · '+(s.skipCycling?'跳过所有骑行':(s.sports.some(k=>k.endsWith('Ride'))?'包含所选骑行':'未选骑行'))+' · '+(s.live?'允许写入':'不会写入 Intervals.icu');
+ $('send').hidden=!s.live;for(const k of ['save','checkMi','checkKey','preview','send'])$(k).disabled=s.busy;
+ logs(s.logs)
+}
+$('login').onsubmit=async e=>{e.preventDefault();try{await api('login',{code:$('code').value,password:$('pw').value});$('login').reset();await load(true)}catch(err){$('loginError').textContent=err.message}};
+$('logout').onclick=async()=>{await api('logout',{});location.reload()};
+$('settings').onsubmit=async e=>{
+ e.preventDefault();let d={days:Number($('days').value),sports:Object.keys(names).filter(k=>$(k).checked)};
+ flags.forEach(k=>d[k]=$(k).checked);keys.forEach(k=>d[k]=$(k).value);
+ if(d.live&&(!state.live||d.auto&&!state.auto||d.sports.some(k=>k.endsWith('Ride')&&!state.sports.includes(k)))&&!confirm('允许向 Intervals.icu 写入所选数据？同日健康指标可能被覆盖。'+(d.auto?'每小时将自动执行。':'')))return;
+ try{await api('save',d);await load(true);note('设置已保存')}catch(err){note(err.message,true)}
+};
+for(const [id,mode] of Object.entries({preview:'preview',send:'send',checkMi:'mi',checkKey:'intervals'})){
+ $(id).onclick=async()=>{if(changed)return note('请先保存更改',true);if(mode==='send'&&!confirm('立即写入最近 '+state.days+' 天的数据？'))return;
+ try{await api('run',{mode});note('已启动，请查看任务日志');await load();$('activity').scrollIntoView({behavior:'smooth'})}catch(err){note(err.message,true)}}
+}
+$('toLogs').onclick=()=>$('activity').scrollIntoView({behavior:'smooth'});
+$('refresh').onclick=()=>load().catch(e=>note(e.message,true));
+let requestId='',generation=0;
+const dialog=$('scanDialog'),qr=$('scanImage');
+async function pollScan(action,seq){
+ try{
+  const s=await api('scan',{action,id:requestId});
+  if(seq!==generation){if(action==='start')api('scan',{action:'cancel',id:s.id}).catch(()=>{});return}
+  requestId=s.id;
+  $('scanText').textContent=s.message;
+  qr.hidden=s.stage!=='waiting'||!s.seconds;
+  if(!qr.hidden&&qr.getAttribute('src')!=='/qr/'+s.id)qr.src='/qr/'+s.id;
+  $('scanTime').textContent=qr.hidden?'':'剩余 '+Math.floor(s.seconds/60)+' 分 '+s.seconds%60+' 秒';
+  if(s.stage==='done'){
+   dialog.close();requestId='';note(s.message);await load(true);return
+  }
+  if(s.stage==='error'||(s.stage==='waiting'&&!s.seconds)){
+   if(s.stage==='waiting')$('scanText').textContent='二维码已过期';
+   $('scanRefresh').hidden=false;return
+  }
+  setTimeout(()=>{if(seq===generation)pollScan('status',seq)},1500)
+ }catch(e){if(seq===generation){qr.hidden=true;$('scanText').textContent=e.message;$('scanRefresh').hidden=false}}
+}
+function startScan(){
+ if(changed)return note('请先保存其他更改，再扫码',true);
+ qr.hidden=true;qr.removeAttribute('src');$('scanTime').textContent='';$('scanText').textContent='正在获取二维码…';$('scanRefresh').hidden=true;
+ if(!dialog.open)dialog.showModal();
+ pollScan('start',++generation)
+}
+$('scanStart').onclick=$('scanRefresh').onclick=startScan;
+$('scanClose').onclick=()=>dialog.close();
+dialog.onclose=()=>{generation++;qr.removeAttribute('src');if(requestId)api('scan',{action:'cancel',id:requestId}).catch(()=>{});requestId=''};
+load(true).catch(e=>note(e.message,true));setInterval(()=>{if(loaded&&!document.hidden)load().catch(()=>note('连接中断，正在重试',true))},4000)
+</script></html>
