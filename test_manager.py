@@ -13,10 +13,8 @@ class ManagerTest(unittest.TestCase):
         self.assertEqual(m.arguments(c,"send")["SYNC_CYCLING"],"false")
         d.update(skipCycling=False,sports=["VirtualRide"])
         c = m.updated(m.DEFAULT,d)
-        self.assertEqual(m.arguments(c,"preview")["SYNC_CYCLING"],"true")
+        self.assertEqual(m.arguments(c,"mi")["SYNC_CYCLING"],"true")
         self.assertEqual(c["sports"],["VirtualRide"])
-        self.assertEqual(m.arguments(dict(c,live=True),"preview")["DRY_RUN"],"true")
-        self.assertEqual(m.arguments(c,"send")["DRY_RUN"],"true")
 
     def test_login(self):
         with TemporaryDirectory() as td:

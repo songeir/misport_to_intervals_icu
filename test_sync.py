@@ -66,7 +66,6 @@ class Tests(unittest.TestCase):
         api = Mock()
         api.get.return_value.json.return_value = []
         api.post.return_value.json.return_value = {"id": "i1"}
-        upload(None, db, w)
         upload(api, db, w)
         upload(api, db, w)
         api.post.assert_called_once()

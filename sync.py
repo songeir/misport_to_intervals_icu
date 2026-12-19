@@ -72,8 +72,13 @@ class SportFields:
     async def _fetch_sport_records_by_time(self,*args,**kwargs):
         items = await super()._fetch_sport_records_by_time(*args,**kwargs)
         result = []
+        self.records = {}
         for item in items:
-            kind,detail = resolve_type(item,self._parse_value(item))
+            payload = self._parse_value(item)
+            kind,detail = resolve_type(item,payload)
+            ts = payload.get("start_time") or item.get("time")
+            if ts and kind:
+                self.records[(int(ts),kind)] = item
             result.append(dict(item,category="indoor_fitness" if kind=="Fitness" else kind or detail))
         return result
 
@@ -106,6 +111,42 @@ async def collect(mi, start, end):
     return [dict(id=k, **v) for k, v in days.items() if start <= k <= end]
 
 
+def repair_empty_activity(api, activity, body, points, epoch):
+    """Only add streams to our own empty manual summary. Never replace another stream."""
+    aid = activity.get("id","")
+    def matches(a):
+        return (a.get("source")=="MANUAL" and a.get("external_id")==body["external_id"]
+                and (a.get("start_date_local") or "")[:19]==body["start_date_local"]
+                and a.get("elapsed_time")==body["elapsed_time"] and a.get("type")==body["type"]
+                and not a.get("stream_types"))
+    if not re.fullmatch(r"i[0-9]+",str(aid)) or len(points)<2 or not matches(activity):
+        return False
+    url = "https://intervals.icu/api/v1/activity/"+aid
+    current = api.get(url).raise_for_status().json()
+    if current.get("id")!=aid or not matches(current):
+        return False
+    if api.get(url+"/streams.json").raise_for_status().json()!=[]:
+        return False
+    rows = ["time,heartrate"]
+    if points[0][0]>epoch:
+        rows.append("0,")
+    rows.extend(f"{t-epoch},{v}" for t,v in points)
+    if points[-1][0]<epoch+body["elapsed_time"]:
+        rows.append(str(body["elapsed_time"])+",")
+    result = api.put(url+"/streams.csv",files={"file":("heart.csv","\n".join(rows)+"\n","text/csv")})
+    if result.status_code in (402,403):
+        print("补写权限不足，保留原活动")
+        return False
+    result.raise_for_status()
+    streams = api.get(url+"/streams.json").raise_for_status().json()
+    data = {s["type"]:s["data"] for s in streams if s.get("type") in ("time","heartrate")}
+    actual = dict(zip(data["time"],data["heartrate"]))
+    if any(actual.get(t-epoch)!=v for t,v in points):
+        raise ValueError("Heart rate verification failed")
+    print("已补心率", describe(points))
+    return True
+
+
 def upload(api, db, w, cycling=False, allowed=None, points=()):
     kind = sport(w.activity_type, True)
     stamp = w.start_at.astimezone(CN).strftime("%m-%d %H:%M") if hasattr(w,"start_at") else ""
@@ -123,22 +164,22 @@ def upload(api, db, w, cycling=False, allowed=None, points=()):
     seconds = int((w.end_at - w.start_at).total_seconds())
     if seconds <= 0:
         return
-    sent = db.execute("SELECT 1 FROM sent WHERE id=?", (uid,)).fetchone()
-    if api is None:
-        print("预览", LABELS[kind], start, describe(points), "已同步" if sent else "",
-              uid if len(points)>=2 else "")
+    # The ledger only covers this run. Check Intervals again on the next sync.
+    if db.execute("SELECT 1 FROM sent WHERE id=?", (uid,)).fetchone():
         return
-    if sent:
-        return
+    if len(points)>=2:
+        print("运动", LABELS[kind], start, describe(points),uid)
     date = start[:10]
     res = api.get("activities", params={"oldest": date, "newest": date})
     res.raise_for_status()
-    for a in res.json():
-        if a.get("external_id") == uid or (a.get("start_date_local") or "")[:19] == start:
-            print("已存在", start)
-            return
     body = dict(type="Workout" if kind=="Fitness" else kind, name="Mi Fitness · " + LABELS[kind], start_date_local=start,
                 elapsed_time=seconds, external_id=uid)
+    matches = [a for a in res.json() if a.get("external_id")==uid or
+               (a.get("start_date_local") or "")[:19]==start]
+    if matches:
+        if len(matches)!=1 or not repair_empty_activity(api,matches[0],body,points,int(w.start_at.timestamp())):
+            print("已存在",start)
+        return
     if w.distance_m:
         body["distance"] = w.distance_m
     if w.avg_heart_rate_bpm:
@@ -158,6 +199,18 @@ def upload(api, db, w, cycling=False, allowed=None, points=()):
 
 
 async def workout_points(mi,w,cache):
+    from workout_hr import training_points
+    first,last_ts = int(w.start_at.timestamp()),int(w.end_at.timestamp())
+    records = getattr(mi,"records",{})
+    row = records.get((first,sport(w.activity_type,True))) if isinstance(records,dict) else None
+    if row:
+        try:
+            detailed = await training_points(mi,row,first,last_ts)
+            if len(detailed)>=2:
+                print("运动文件心率",describe(detailed))
+                return detailed
+        except Exception as exc:
+            print("明细读取失败，改用全天采样",type(exc).__name__)
     rows = []
     date = w.start_at.astimezone(CN).date()
     last = w.end_at.astimezone(CN).date()
@@ -198,7 +251,8 @@ async def run(days, settings=None, check=""):
     today = datetime.now(CN).date()
     start, end = (today - timedelta(days=days-1)).isoformat(), today.isoformat()
     cfg = os.environ if settings is None else settings
-    live = cfg.get("DRY_RUN", "true") == "false"
+    if check not in ("mi","intervals") and (cfg.get("DRY_RUN","false")!="false" or cfg.get("live") is False):
+        raise ValueError("Sync requires write mode")
     key = cfg.get("INTERVALS_KEY")
     if check == "intervals":
         with httpx.Client(auth=("API_KEY", key), timeout=20) as client:
@@ -206,12 +260,12 @@ async def run(days, settings=None, check=""):
                        params={"oldest": end, "newest": end}).raise_for_status()
         print("Intervals.icu 读取验证通过")
         return
-    if live and not key:
+    if check!="mi" and not key:
         raise ValueError("Missing key")
     class Client(SportFields,MiFitnessCloudAdapter):
         pass
     mi = Client(cfg["MI_USER_ID"], cfg["MI_PASS_TOKEN"], region="cn")
-    db = sqlite3.connect(os.path.join(os.getenv("DATA_DIR", "/data"), "state.db"))
+    db = sqlite3.connect(":memory:")
     db.execute("CREATE TABLE IF NOT EXISTS sent(id TEXT PRIMARY KEY)")
     try:
         if not await mi.connect():
@@ -222,8 +276,8 @@ async def run(days, settings=None, check=""):
         with httpx.Client(base_url="https://intervals.icu/api/v1/athlete/0/",
                           auth=("API_KEY", key or ""), timeout=30) as api:
             rows = await collect(mi, start, end) if cfg.get("wellness", True) else []
-            print("正式同步" if live else "预览", start, end, "健康记录天数", len(rows))
-            if live and rows:
+            print("正式同步", start, end, "健康记录天数", len(rows))
+            if rows:
                 api.put("wellness-bulk", json=rows).raise_for_status()
             if cfg.get("SYNC_ACTIVITIES") == "true":
                 cache = {}
@@ -233,10 +287,10 @@ async def run(days, settings=None, check=""):
                     points = ()
                     if kind and kind in cfg.get("sports",SPORTS):
                         uid = f"misync-{int(w.start_at.timestamp())}"
-                        if live and db.execute("SELECT 1 FROM sent WHERE id=?", (uid,)).fetchone():
+                        if db.execute("SELECT 1 FROM sent WHERE id=?", (uid,)).fetchone():
                             continue
                         points = await workout_points(mi,w,cache)
-                    upload(api if live else None, db, w, cycling, cfg.get("sports"),points)
+                    upload(api, db, w, cycling, cfg.get("sports"),points)
     finally:
         db.close()
         await mi.close()

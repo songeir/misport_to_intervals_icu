@@ -146,14 +146,15 @@ def updated(cfg, data):
         c[k] = data.get(k) is True
     if c["live"] and not all(c.get(k) for k in KEYS):
         raise ValueError("正式写入需要完整的两个账号配置")
+    if c["auto"] and not c["live"]:
+        raise ValueError("自动任务需要允许写入")
     if c["auto"] and not all(c.get(k) for k in KEYS[:2]):
         raise ValueError("请先配置小米账号")
     return c
 
 
 def arguments(c, mode):
-    live = mode == "send" and c["live"]
-    return dict(c, DRY_RUN="false" if live else "true",
+    return dict(c,
                 SYNC_ACTIVITIES="true" if c["sports"] else "false",
                 SYNC_CYCLING="true" if not c.get("skipCycling",True) and set(c["sports"]) & {"Ride","VirtualRide"} else "false")
 
@@ -188,12 +189,12 @@ def launch(mode, scheduled=False):
         raise ValueError("已有任务运行中")
     c = read()
     if mode == "send" and not c["live"]:
-        raise ValueError("当前为预览模式")
+        raise ValueError("请先允许写入")
     if mode != "intervals" and not all(c.get(k) for k in KEYS[:2]):
         raise ValueError("请先保存小米用户 ID 和 passToken")
     if mode in ("intervals","send") and not c.get(KEYS[2]):
         raise ValueError("请先保存 Intervals.icu API Key")
-    name = {"send":"正式同步","preview":"预览","mi":"小米登录验证","intervals":"Intervals.icu 验证"}[mode]
+    name = {"send":"正式同步","mi":"小米登录验证","intervals":"Intervals.icu 验证"}[mode]
     busy = True
     threading.Thread(target=worker,args=(c,mode,("定时" if scheduled else "")+name),daemon=True).start()
 
@@ -203,9 +204,9 @@ def schedule():
     while True:
         with lock:
             c = read()
-            if c.get("auto") and not busy and not (scan and active_scan(scan)) and time.time() >= due:
+            if c.get("auto") and c.get("live") and not busy and not (scan and active_scan(scan)) and time.time() >= due:
                 due = time.time()+3600
-                launch("send" if c["live"] else "preview",True)
+                launch("send",True)
         time.sleep(10)
 
 
@@ -255,7 +256,7 @@ class Handler(BaseHTTPRequestHandler):
             try:
                 raw = asyncio.run(asyncio.wait_for(export_fit(cfg,int(stamp)),90))
             except Exception:
-                return self.reply({"error":"无法下载，请确认授权和运动选择后重新预览"},422)
+                return self.reply({"error":"无法下载，请确认授权和运动选择后重新同步"},422)
             self.send_response(200)
             self.send_header("Content-Type","application/octet-stream")
             self.send_header("Content-Disposition",f'attachment; filename="misync-{stamp}.fit"')

@@ -15,15 +15,15 @@ def settings(env):
             raise ValueError(f"{key} must be true or false")
         return raw == "true"
 
-    mode = env.get("MODE") or "preview"
-    if mode not in ("sync", "preview"):
+    mode = env.get("MODE") or "sync"
+    if mode!="sync":
         raise ValueError("Invalid mode")
     raw = env.get("SYNC_DAYS") or "3"
     if not raw.isdecimal() or len(raw)>2 or not 1 <= int(raw) <= 31:
         raise ValueError("SYNC_DAYS must be 1 to 31")
     cfg = {k: env.get(k,"").strip() for k in ("MI_USER_ID","MI_PASS_TOKEN","INTERVALS_API_KEY")}
     cfg["INTERVALS_KEY"] = cfg.pop("INTERVALS_API_KEY")
-    cfg.update(DRY_RUN=str(mode!="sync").lower(), wellness=flag("SYNC_WELLNESS"),
+    cfg.update(wellness=flag("SYNC_WELLNESS"),
                SYNC_ACTIVITIES=str(flag("SYNC_ACTIVITIES")).lower(),
                SYNC_CYCLING=str(not flag("SKIP_CYCLING")).lower())
     if not cfg["wellness"] and cfg["SYNC_ACTIVITIES"]=="false":
@@ -40,14 +40,14 @@ class Summary:
         self.line += text
         while "\n" in self.line:
             row,self.line = self.line.split("\n",1)
-            for label in ("健康记录天数","已按设置跳过骑行","未识别","已存在","服务端已去重","已上传","预览","FIT"):
+            for label in ("健康记录天数","已按设置跳过骑行","未识别","已存在","服务端已去重","已上传","已补心率","补写权限不足","明细读取失败","运动文件心率"):
                 if label in row:
                     if label=="健康记录天数":
                         self.counts[label] = int(row.split()[-1])
                     else:
                         self.counts[label] += 1
                     break
-            if "FIT · 心率" in row:
+            if row.startswith("运动 ") and "FIT · 心率" in row:
                 self.counts["含心率曲线"] += 1
         return len(text)
 
@@ -72,8 +72,7 @@ async def main():
             print("::notice::"+msg+"; no sync performed")
             return
         raise SystemExit(msg)
-    live = cfg["DRY_RUN"]=="false"
-    print("正式同步" if live else "只读预览", days, "天",
+    print("正式同步", days, "天",
           "跳过骑行" if cfg["SYNC_CYCLING"]=="false" else "包含骑行")
     summary = Summary()
     if login=="password":

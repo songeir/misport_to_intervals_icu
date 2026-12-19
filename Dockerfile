@@ -6,6 +6,6 @@ FROM python:3.12-slim
 WORKDIR /app
 RUN pip install --no-cache-dir httpx==0.28.1 'pydantic>=2,<3' platformdirs 'cryptography>=45'
 COPY --from=source /src/tools/mi-fitness-mcp-cn/src/mi_fitness_mcp ./mi_fitness_mcp
-COPY sync.py test_sync.py manager.py test_manager.py miqr.py test_qr.py index.html hr.py test_hr.py ./
+COPY sync.py test_sync.py manager.py test_manager.py miqr.py test_qr.py index.html hr.py test_hr.py workout_hr.py ./
 RUN python -c "from mi_fitness_mcp.adapters.mi_fitness_cloud import MiFitnessCloudAdapter" && python -m unittest test_sync test_manager test_qr test_hr
 ENTRYPOINT ["python","-u","manager.py"]

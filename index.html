@@ -14,7 +14,7 @@
 <label><span id="pwTitle">管理密码</span><input required id="pw" type="password" autocomplete="current-password" minlength="12" placeholder="至少 12 位"></label>
 <div class="error" id="loginError"></div><button class="primary" id="enter">登录</button><small style="margin-top:14px">使用独立的 MiSync 密码，请勿输入 NAS 或小米账号密码。</small></form></section>
 <section id="dash" hidden><div class="hero"><div class="flex" style="margin:0"><span class="badge" id="mode"></span><small id="schedule"></small></div><h1 id="headline"></h1><p id="subtitle"></p>
-<div class="flex"><button class="primary" id="preview">立即预览</button><button id="send" hidden>立即同步</button><button id="toLogs">查看日志 ↓</button></div></div>
+<div class="flex"><button class="primary" id="send" hidden>立即同步</button><button id="toLogs">查看日志 ↓</button></div></div>
 <form id="settings"><div class="grid">
 <div class="card"><h2>账号连接</h2>
 <div class="section"><div class="row"><b>小米运动健康 · 国区</b><span id="miBadge" class="badge"></span></div>
@@ -29,12 +29,12 @@
 <small class="section">凭据保存在 NAS 数据目录，页面不会回显。保存后再验证，测试结果见任务日志。</small></div>
 <div class="card"><h2>同步内容</h2>
 <label class="row section"><span><b>每日健康</b><small>步数、睡眠时长与评分、静息心率</small></span><input type="checkbox" class="toggle" id="wellness"></label>
-<div class="section"><div class="row"><b>运动记录</b><button class="link" type="button" id="selectAll">全选 / 清空</button></div><small>勾选的运动会附带运动时段内的全天心率采样，少于两点时只传摘要。预览日志可下载 FIT，已同步活动不会重传。未知类型自动跳过。</small><div id="sports" class="options"></div></div>
+<div class="section"><div class="row"><b>运动记录</b><button class="link" type="button" id="selectAll">全选 / 清空</button></div><small>勾选的运动会附带运动文件心率，无法获取时使用同期全天心率。日志可下载 FIT，缺少数据流的 MiSync 摘要会尝试补写。未知类型自动跳过。</small><div id="sports" class="options"></div></div>
 <div class="section"><label class="row"><span><b>跳过所有骑行</b><small>使用独立码表时建议开启，以免重复记录。</small></span><input class="toggle" type="checkbox" id="skipCycling"></label><div id="rides" class="options"></div><small id="rideNote" style="margin-top:10px"></small></div></div>
 </div>
 <div class="card"><h2>运行方式</h2><div class="grid"><div><label>每次检查的天数<input id="days" type="number" min="1" max="31" required></label><small>最近 1–31 天，含今天，按北京时间计算。</small></div>
 <div><label class="row section"><span><b>每小时自动运行</b><small>开启后约一小时执行首次任务</small></span><input type="checkbox" id="auto" class="toggle"></label>
-<label class="row section"><span><b>允许写入 Intervals.icu</b><small>关闭时仅预览。写入可能覆盖同日同名健康指标。</small></span><input type="checkbox" id="live" class="toggle"></label></div></div></div>
+<label class="row section"><span><b>允许写入 Intervals.icu</b><small>关闭时暂停同步。写入可能覆盖同日同名健康指标。</small></span><input type="checkbox" id="live" class="toggle"></label></div></div></div>
 <div class="row bar"><small id="dirty">配置已保存</small><button class="primary" id="save">保存设置</button></div></form>
 <div class="card" id="activity"><div class="row"><h2 style="margin:0">任务日志</h2><button class="thin" id="refresh">刷新</button></div><p style="margin-bottom:16px">最近 60 次任务 · 北京时间</p><div id="logs"></div></div>
 </section></main><div id="toast" role="status" hidden class="notice"></div>
@@ -65,12 +65,12 @@ $('settings').oninput=edited;
 $('selectAll').onclick=()=>{const items=[...$('sports').querySelectorAll('input')],v=!items.every(e=>e.checked);items.forEach(e=>e.checked=v);edited()};
 function logs(rows){
  if(JSON.stringify(rows)===lastLogs)return;lastLogs=JSON.stringify(rows);$('logs').replaceChildren();
- if(!rows.length){$('logs').textContent='暂无任务。保存小米凭据后，点击「立即预览」。';$('logs').className='empty';return}
+ if(!rows.length){$('logs').textContent='暂无任务。配置账号并允许写入后，点击「立即同步」。';$('logs').className='empty';return}
  $('logs').className='';
  for(const [at,task,ok,details] of rows){
   const d=document.createElement('details'),s=document.createElement('summary'),b=document.createElement('span'),a=document.createElement('small'),p=document.createElement('pre');
   d.className='section';s.className='logline';b.className='badge'+(ok?'':' warn');b.textContent=ok?'成功':'失败';a.textContent=at;p.textContent=details||'无记录';s.append(b,task+'  ›',a);d.append(s,p);$('logs').append(d)
-  for(const m of details.matchAll(/^预览 (.+?) FIT .*misync-(\d{10})$/gm)){
+  for(const m of details.matchAll(/^运动 (.+?) FIT .*misync-(\d{10})$/gm)){
    const link=document.createElement('a');link.href='/fit/'+m[2];link.download='misync-'+m[2]+'.fit';link.textContent='下载 FIT · '+m[1];link.style.display='block';d.append(link)
   }
  }
@@ -91,11 +91,11 @@ async function load(reset=false){
  for(const k of ['mi','key']){let b=$(k+'Badge');b.className='badge'+(s[k]?'':' idle');b.textContent=s[k]?'已配置':'待配置'}
  $('removeMi').hidden=!s.mi;$('removeKey').hidden=!s.key;
  $('scanStart').textContent=s.mi?'重新扫码授权':'扫码连接小米账号';$('scanStart').disabled=s.busy;
- $('mode').textContent=s.live?'正式同步':'仅预览';$('mode').className='badge'+(s.live?' warn':'');
+ $('mode').textContent=s.live?'正式同步':'已暂停';$('mode').className='badge'+(s.live?' warn':'');
  $('schedule').textContent=s.auto?'每小时 · 下次约 '+(s.nextRun||'即将开始'):'手动运行';
- $('headline').textContent=s.busy?'任务运行中':!s.mi?'连接小米运动健康':s.live?'同步服务已就绪':'先预览，再同步';
+ $('headline').textContent=s.busy?'任务运行中':!s.mi?'连接小米运动健康':s.live?'同步服务已就绪':'请配置账号并允许写入';
  $('subtitle').textContent='最近 '+s.days+' 天 · '+(s.skipCycling?'跳过所有骑行':(s.sports.some(k=>k.endsWith('Ride'))?'包含所选骑行':'未选骑行'))+' · '+(s.live?'允许写入':'不会写入 Intervals.icu');
- $('send').hidden=!s.live;for(const k of ['save','checkMi','checkKey','preview','send'])$(k).disabled=s.busy;
+ $('send').hidden=!s.live;for(const k of ['save','checkMi','checkKey','send'])$(k).disabled=s.busy;
  logs(s.logs)
 }
 $('login').onsubmit=async e=>{e.preventDefault();try{await api('login',{code:$('code').value,password:$('pw').value});$('login').reset();await load(true)}catch(err){$('loginError').textContent=err.message}};
@@ -106,7 +106,7 @@ $('settings').onsubmit=async e=>{
  if(d.live&&(!state.live||d.auto&&!state.auto||d.sports.some(k=>k.endsWith('Ride')&&!state.sports.includes(k)))&&!confirm('允许向 Intervals.icu 写入所选数据？同日健康指标可能被覆盖。'+(d.auto?'每小时将自动执行。':'')))return;
  try{await api('save',d);await load(true);note('设置已保存')}catch(err){note(err.message,true)}
 };
-for(const [id,mode] of Object.entries({preview:'preview',send:'send',checkMi:'mi',checkKey:'intervals'})){
+for(const [id,mode] of Object.entries({send:'send',checkMi:'mi',checkKey:'intervals'})){
  $(id).onclick=async()=>{if(changed)return note('请先保存更改',true);if(mode==='send'&&!confirm('立即写入最近 '+state.days+' 天的数据？'))return;
  try{await api('run',{mode});note('已启动，请查看任务日志');await load();$('activity').scrollIntoView({behavior:'smooth'})}catch(err){note(err.message,true)}}
 }
