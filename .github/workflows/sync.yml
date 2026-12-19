@@ -1,0 +1,57 @@
+name: MiSync
+on:
+  schedule:
+    - cron: '17 * * * *'
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: 'preview 只读预览 / sync 正式同步 / test 离线自测'
+        type: choice
+        options: [preview, sync, test]
+        default: preview
+      days:
+        description: '回溯天数 1–31，留空使用仓库设置'
+        type: string
+        required: false
+permissions:
+  contents: read
+concurrency:
+  group: misync
+  cancel-in-progress: false
+jobs:
+  run:
+    if: github.ref_name == github.event.repository.default_branch
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/checkout@v4
+        with:
+          repository: ShawnDiego/HealthMi
+          ref: 551ab4ef249dd1dc475161f9b4474e245c25b586
+          path: upstream
+          sparse-checkout: tools/mi-fitness-mcp-cn/src/mi_fitness_mcp
+          persist-credentials: false
+      - name: Check dependencies and run tests
+        run: |
+          python -m pip install httpx==0.28.1 'pydantic>=2,<3' platformdirs
+          cp -r upstream/tools/mi-fitness-mcp-cn/src/mi_fitness_mcp .
+          python -c "from mi_fitness_mcp.adapters.mi_fitness_cloud import MiFitnessCloudAdapter"
+          python -m unittest test_sync test_hr test_actions
+      - name: Mi Fitness CN to Intervals
+        if: inputs.mode != 'test'
+        env:
+          MI_USER_ID: ${{ secrets.MI_USER_ID }}
+          MI_PASS_TOKEN: ${{ secrets.MI_PASS_TOKEN }}
+          INTERVALS_API_KEY: ${{ secrets.INTERVALS_API_KEY }}
+          MODE: ${{ github.event_name == 'schedule' && 'sync' || inputs.mode }}
+          SYNC_DAYS: ${{ inputs.days || vars.SYNC_DAYS }}
+          SKIP_CYCLING: ${{ vars.SKIP_CYCLING }}
+          SYNC_WELLNESS: ${{ vars.SYNC_WELLNESS }}
+          SYNC_ACTIVITIES: ${{ vars.SYNC_ACTIVITIES }}
+        run: python actions_sync.py
