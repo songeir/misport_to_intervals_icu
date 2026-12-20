@@ -12,7 +12,7 @@
 
 ## 2. 配置自己的仓库
 
-[Fork 本项目](https://github.com/songeir/misync/fork)，后续操作都在自己的仓库中完成。先检查工作流与依赖，再打开 **Settings → Secrets and variables → Actions → Secrets**，点击 **New repository secret**，逐个添加以下三项。
+[Fork 本项目](https://github.com/songeir/misport_to_intervals_icu/fork)，后续操作都在自己的仓库中完成。先检查工作流与依赖，再打开 **Settings → Secrets and variables → Actions → Secrets**，点击 **New repository secret**，逐个添加以下三项。
 
 | Secret | 填写内容 |
 | --- | --- |
