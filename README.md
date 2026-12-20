@@ -1,6 +1,6 @@
 # MiSync
 
-通过 GitHub Actions 将中国大陆区小米运动健康的运动记录和每日健康数据同步到 [Intervals.icu](https://intervals.icu/)。默认每小时检查最近 3 天，跳过室内和户外骑行，避免与码表重复。
+通过 GitHub Actions 将中国大陆区小米运动健康的运动记录和每日健康数据同步到 [Intervals.icu](https://intervals.icu/)。默认每小时检查最近 3 天。由于个人的骑行数据会通过码表导入，因此这个程序会跳过室内和户外骑行记录，避免与码表重复，如果不希望跳过，可以单独设置SKIP_CYCLING变量为false。
 
 ## 1. 准备账号和密钥
 
