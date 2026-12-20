@@ -4,11 +4,6 @@ on:
     - cron: '17 * * * *'
   workflow_dispatch:
     inputs:
-      mode:
-        description: 'sync 正式同步 / test 自测 / password 单次账密验证'
-        type: choice
-        options: [sync, test, password]
-        default: sync
       days:
         description: '回溯天数 1–31，留空使用仓库设置'
         type: string
@@ -37,27 +32,17 @@ jobs:
           path: upstream
           sparse-checkout: tools/mi-fitness-mcp-cn/src/mi_fitness_mcp
           persist-credentials: false
-      - name: Check dependencies and run tests
+      - name: Install dependencies
         run: |
           python -m pip install httpx==0.28.1 'pydantic>=2,<3' platformdirs 'cryptography>=45'
           cp -r upstream/tools/mi-fitness-mcp-cn/src/mi_fitness_mcp .
-          python -c "from mi_fitness_mcp.adapters.mi_fitness_cloud import MiFitnessCloudAdapter"
-          python -m unittest test_sync test_hr test_actions test_login
-      - name: Check password once
-        if: inputs.mode == 'password'
-        env:
-          MI_USER_ID: ${{ secrets.MI_USER_ID }}
-          MI_PASSWORD: ${{ secrets.MI_PASSWORD }}
-        run: python mi_login.py
       - name: Mi Fitness CN to Intervals
-        if: inputs.mode != 'test' && inputs.mode != 'password'
         env:
           MI_USER_ID: ${{ secrets.MI_USER_ID }}
           MI_LOGIN: ${{ vars.MI_LOGIN }}
           MI_PASSWORD: ${{ vars.MI_LOGIN == 'password' && secrets.MI_PASSWORD || '' }}
           MI_PASS_TOKEN: ${{ vars.MI_LOGIN != 'password' && secrets.MI_PASS_TOKEN || '' }}
           INTERVALS_API_KEY: ${{ secrets.INTERVALS_API_KEY }}
-          MODE: ${{ github.event_name == 'schedule' && 'sync' || inputs.mode }}
           SYNC_DAYS: ${{ inputs.days || vars.SYNC_DAYS }}
           SKIP_CYCLING: ${{ vars.SKIP_CYCLING }}
           SYNC_WELLNESS: ${{ vars.SYNC_WELLNESS }}

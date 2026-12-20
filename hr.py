@@ -1,6 +1,5 @@
 """Original Mi Fitness samples and a little-endian FIT activity encoder."""
 from struct import pack
-from statistics import median
 
 EPOCH = 631065600
 SPORT = {"Run": (1,0), "Ride": (2,0), "VirtualRide": (2,6), "Swim": (5,0),
@@ -25,13 +24,6 @@ def samples(mi, rows, w):
             else:
                 values[t] = hr
     return sorted((t,v) for t,v in values.items() if v)
-
-
-def describe(points):
-    if len(points)<2:
-        return "心率点不足，仅摘要"
-    gap = median(b[0]-a[0] for a,b in zip(points,points[1:]))
-    return f"FIT · 心率 {len(points)} 点 · 中位间隔 {gap:g} 秒"
 
 
 def crc(data):

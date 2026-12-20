@@ -1,45 +1,55 @@
 # MiSync
 
-将中国大陆区小米运动健康的每日健康数据和运动记录同步到 Intervals.icu。手机需先把手表记录同步到小米云。GitHub Actions 和 Docker 任选一种，避免重复运行。建议可以直接github fork该项目，然后按照下方配置actions配置，即可运行action来同步数据。
+通过 GitHub Actions 将中国大陆区小米运动健康的运动记录和每日健康数据同步到 [Intervals.icu](https://intervals.icu/)。默认每小时检查最近 3 天，跳过室内和户外骑行，避免与码表重复。
 
-## GitHub Actions
+## 1. 准备账号和密钥
 
-1. 建议将源码复制到自己的私有仓库，检查工作流和依赖后，在该仓库 Settings → Secrets and variables → Actions → Secrets 添加三个 Repository secrets。不要填到 Variables、代码、日志或工作流运行参数里。
+先打开手机上的小米运动健康，确认手表记录已同步到小米云。
 
-   | Secret | 内容 |
-   |---|---|
-   | MI_USER_ID | 小米数字 userId |
-   | MI_PASS_TOKEN | 小米 passToken，失效后需替换 |
-   | INTERVALS_API_KEY | Intervals.icu 设置页的 API Key |
+1. 在电脑浏览器登录[小米账号](https://id.mi.com/)，完成手机确认等验证。
+2. 在同一浏览器打开[小米运动健康登录接口](https://account.xiaomi.com/pass/serviceLogin?_json=true&sid=miothealth)。若返回 JSON，复制 `userId` 和 `passToken` 的值，不含引号。该接口为非官方用法，可能只返回登录提示或错误码。不要分享完整响应。
+3. 在 [Intervals.icu 设置](https://intervals.icu/settings)中生成或复制个人 API Key。
 
-   从 NAS 迁移时，可以自行在原数据目录 settings.json 查看对应的 MI_USER_ID、MI_PASS_TOKEN 和 INTERVALS_KEY。只复制各自的值，第三项在 GitHub 使用上表名称。无需小米密码。
-2. 每小时第 17 分尝试正式同步。配齐凭据即可生效。手动在 Actions → MiSync → Run workflow 选择 sync 正式写入（默认）、test 离线自测或 password 单次密码验证。仅默认分支运行。days 可指定含今天的最近 1–31 天，北京时间。
-3. 以下 Repository variables 均可省略。SKIP_CYCLING 默认 true，跳过室内和户外骑行。SYNC_WELLNESS 与 SYNC_ACTIVITIES 默认 true，可单独设为 false。SYNC_DAYS 默认 3。
-4. 同步每日健康可能覆盖同日同名指标。每次运行使用临时目录，同步脚本仅报告完成或简要错误，不输出运动项目、数量或心率，不保存 FIT 或数据库到 Actions 缓存。
+## 2. 配置自己的仓库
 
-## 更新小米授权
+[Fork 本项目](https://github.com/songeir/misync/fork)，后续操作都在自己的仓库中完成。先检查工作流与依赖，再打开 **Settings → Secrets and variables → Actions → Secrets**，点击 **New repository secret**，逐个添加以下三项。
 
-如果同步正常，无需定期更换 passToken。它没有已确认的固定有效期。登录失败时先排除网络故障，再按下面的步骤操作。不要把密码、二维码、令牌或完整登录响应发到聊天或 Issue。
+| Secret | 填写内容 |
+| --- | --- |
+| `MI_USER_ID` | 小米数字账号 ID，即 `userId`，不要填手机号 |
+| `MI_PASS_TOKEN` | 小米返回的 `passToken` |
+| `INTERVALS_API_KEY` | Intervals.icu 个人 API Key |
 
-### 方法一 · 从小米官网登录
+请勿将凭据写入代码、Variables、运行参数或 Issue。保存后清理剪贴板和历史记录。
 
-1. 在自己电脑的浏览器中打开 [小米账号](https://id.mi.com/)，登录并完成验证。
-2. 在同一浏览器打开 [小米运动健康登录接口](https://account.xiaomi.com/pass/serviceLogin?_json=true&sid=miothealth)。如果显示 JSON，只取 `passToken` 字段的值，不复制引号。该非官方用法依赖登录状态，可能只返回登录提示或错误码，此时改用下面的扫码工具。
-3. 打开 自己仓库中的 Settings → Secrets and variables → Actions，选择 MI_PASS_TOKEN 右侧的编辑按钮，粘贴并保存。同一账号通常不需要修改 MI_USER_ID。Fork 用户请进入自己的仓库，切勿把凭据提交给上游。
-4. 在 自己仓库的 Actions → MiSync 点 Run workflow，选 sync 正式同步。检查日志是否显示 `MiSync completed.`，随后清理剪贴板和历史。
+## 3. 启用并运行
 
-### 可选 · 账号密码登录（实验性）
+1. 打开 **Actions**，按提示启用工作流。进入 **MiSync**，如果看到 **Enable workflow**，点击启用。[公开仓库的 Fork 默认关闭定时任务](https://docs.github.com/en/actions/how-tos/manage-workflow-runs/disable-and-enable-workflows)。
+2. 点击 **Run workflow**，使用默认分支。`days` 留空沿用仓库配置，也可输入 1–31，仅对这次运行生效。按北京时间计算，`1` 代表今天。
+3. 点击 **Run workflow** 后会直接写入 Intervals.icu。打开运行记录，在 **Mi Fitness CN to Intervals** 步骤看到 `MiSync completed.` 表示任务完成。请到 Intervals.icu 查看具体数据，日志不显示运动数量或心率。
 
-保留现有 MI_USER_ID，在仓库 Secrets 新建 MI_PASSWORD。不要把密码写到 Variables、工作流输入框或文件中。选择 password 手动运行一次，只验证小米登录和国区数据读取，不接触 Intervals、不更新 Secrets。验证码、短信或设备确认会阻止无人值守登录，程序不会重试或绕过验证。
+工作流计划在每小时第 17 分运行，实际开始时间可能延后。运动后想立即同步，可以在手机同步完成后再次手动运行。
 
-仅当单次检查成功且希望每次都用密码登录时，在 Settings → Secrets and variables → Actions → Variables 中把 MI_LOGIN 设为 password。每个定时任务会发起一次新登录，可能触发风控。删除该变量或设为 token 即恢复默认 passToken 模式。无需密码登录时可删除 MI_PASSWORD。请只在自己信任的私有仓库配置凭据。
+## 可选设置
 
-## 心率精度与活动补写
+在 **Settings → Secrets and variables → Actions → Variables** 添加 Repository variables。不添加时使用以下默认值。
 
-每次同步都会检查所选日期内的活动。日期只决定查询范围，不按活动新旧决定是否补写。
+| Variable | 默认值 | 用途 |
+| --- | --- | --- |
+| `SYNC_DAYS` | `3` | 每次检查最近 1–31 天，含今天 |
+| `SKIP_CYCLING` | `true` | 跳过室内、虚拟及户外骑行。改为 `false` 可同步骑行 |
+| `SYNC_ACTIVITIES` | `true` | 同步已识别的运动记录 |
+| `SYNC_WELLNESS` | `true` | 同步步数、静息心率、最长非小睡睡眠时长和可用的睡眠评分 |
+| `MI_LOGIN` | `token` | 使用 passToken。可选 `password`，见下方说明 |
 
-- 新活动优先使用小米云端运动明细文件。目前支持自由训练格式（proto_type 8，版本 3–5，实际验证过版本 5 的室内健身）。只读取心率，不下载 GPS。没有兼容文件时使用同期全天采样，间隔可能为一分钟或更长。少于两个有效点时只上传摘要。设备无读数的秒数不做插值。
-- 如果远端唯一匹配的记录为 MiSync 创建的手动摘要，外部编号、开始时间、时长和类型均匹配，且没有任何数据流，则在原活动上补写心率并逐点回读验证。Intervals 可能用邻近读数填充起止两个空值，并重新计算均值。该功能取决于 [Intervals 账号的流上传权限](https://forum.intervals.icu/t/download-and-upload-activity-streams-csv/114377)。
-- 已有心率或其他数据流、同秒的其他来源、多个匹配结果均保留，不替换或删除。相同活动跨设备开始时间不同，仍可能重复。已在 Intervals 删除的活动，在回溯期内可以重新同步。
-- 运动明细文件格式参考 [mi-band](https://github.com/iatsiuk/mi-band) 和 [mifit](https://github.com/Jenwein/mifit)，非官方接口可能变化。
+运动和每日健康至少开启一项。跳过骑行仍会同步当天的健康指标，可能覆盖 Intervals.icu 当天的同名指标。
 
+## 常见问题
+
+**登录失效怎么办？** 先检查网络和账号状态。重新按第 1 步登录小米，更新同一账号的 `MI_PASS_TOKEN`，然后手动运行。同步正常时无需定期更换。
+
+**可以用密码吗？** 仅建议在自己信任的私有仓库使用。保留 `MI_USER_ID` 和 `INTERVALS_API_KEY`，在 Secrets 添加 `MI_PASSWORD`，在 Variables 将 `MI_LOGIN` 设为 `password`。每次运行都会重新登录。若小米要求验证码或设备确认，任务会停止。恢复时更新 `MI_PASS_TOKEN` 并将 `MI_LOGIN` 改回 `token`。
+
+**为什么没有逐秒心率？** 优先读取小米运动文件，目前支持自由训练格式（proto_type 8，版本 3–5），已在版本 5 的室内健身记录中验证逐秒心率。其他格式会尝试使用同期全天心率，间隔可能为一分钟或更长。至少两个有效采样点时上传带心率的 FIT，否则只上传摘要。MiSync 不插值，不同步 GPS。格式参考 [mi-band](https://github.com/iatsiuk/mi-band) 和 [mifit](https://github.com/Jenwein/mifit)。
+
+**重复运行会覆盖其他来源的活动吗？** 每次按外部编号或同秒开始时间查重。仅当唯一匹配的记录是 MiSync 创建的手动摘要，编号、开始时间、时长、类型均一致且没有数据流时，才尝试[补写心率](https://forum.intervals.icu/t/download-and-upload-activity-streams-csv/114377)。保留其他来源和已有数据流的记录，不删除活动。不同设备的开始时间有偏差时仍可能重复，回溯期内已删除的活动也可能再次导入。

@@ -4,7 +4,7 @@ import contextlib
 import logging
 import os
 import tempfile
-from sync import run
+from sync import check_intervals, run
 
 
 def settings(env):
@@ -14,18 +14,13 @@ def settings(env):
             raise ValueError(f"{key} must be true or false")
         return raw == "true"
 
-    mode = env.get("MODE") or "sync"
-    if mode!="sync":
-        raise ValueError("Invalid mode")
     raw = env.get("SYNC_DAYS") or "3"
     if not raw.isdecimal() or len(raw)>2 or not 1 <= int(raw) <= 31:
         raise ValueError("SYNC_DAYS must be 1 to 31")
     cfg = {k: env.get(k,"").strip() for k in ("MI_USER_ID","MI_PASS_TOKEN","INTERVALS_API_KEY")}
-    cfg["INTERVALS_KEY"] = cfg.pop("INTERVALS_API_KEY")
-    cfg.update(wellness=flag("SYNC_WELLNESS"),
-               SYNC_ACTIVITIES=str(flag("SYNC_ACTIVITIES")).lower(),
-               SYNC_CYCLING=str(not flag("SKIP_CYCLING")).lower())
-    if not cfg["wellness"] and cfg["SYNC_ACTIVITIES"]=="false":
+    cfg.update(wellness=flag("SYNC_WELLNESS"), activities=flag("SYNC_ACTIVITIES"),
+               cycling=not flag("SKIP_CYCLING"))
+    if not cfg["wellness"] and not cfg["activities"]:
         raise ValueError("Both sync options disabled")
     return int(raw),cfg
 
@@ -58,7 +53,7 @@ async def main():
         os.environ["DATA_DIR"] = tmp
         try:
             with open(os.devnull, "w") as sink, contextlib.redirect_stdout(sink), contextlib.redirect_stderr(sink):
-                await run(days,cfg,"intervals")
+                check_intervals(cfg["INTERVALS_API_KEY"])
                 stage = "Mi Fitness / Intervals.icu"
                 await run(days,cfg)
         except Exception as exc:
