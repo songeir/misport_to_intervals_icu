@@ -5,6 +5,7 @@ import logging
 import os
 import tempfile
 from sync import check_intervals, run
+from diagnostics import diagnose
 
 
 def settings(env):
@@ -48,17 +49,17 @@ async def main():
             cfg["MI_PASS_TOKEN"] = await password_token(cfg["MI_USER_ID"],os.environ.pop("MI_PASSWORD"))
         except AuthError as exc:
             raise SystemExit(str(exc)) from None
-    stage = "Intervals.icu"
+    cfg["stage"] = "Intervals 读取验证"
     with tempfile.TemporaryDirectory() as tmp:
         os.environ["DATA_DIR"] = tmp
         try:
             with open(os.devnull, "w") as sink, contextlib.redirect_stdout(sink), contextlib.redirect_stderr(sink):
                 check_intervals(cfg["INTERVALS_API_KEY"])
-                stage = "Mi Fitness / Intervals.icu"
+                cfg["stage"] = "小米初始化"
                 await run(days,cfg)
         except Exception as exc:
-            status = getattr(getattr(exc,"response",None),"status_code","")
-            raise SystemExit(f"{stage} failed ({type(exc).__name__} {status}). Check credentials and connectivity.") from None
+            print("::error::" + diagnose(cfg["stage"], exc))
+            raise SystemExit(1) from None
     print("MiSync completed.")
 
 

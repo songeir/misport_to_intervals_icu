@@ -215,7 +215,9 @@ async def run(days, cfg):
     import httpx
     from mi_fitness_mcp.adapters.mi_fitness_cloud import MiFitnessCloudAdapter
 
-    class Client(SportFields, MiFitnessCloudAdapter):
+    from diagnostics import LoginDiagnostics
+
+    class Client(LoginDiagnostics, SportFields, MiFitnessCloudAdapter):
         pass
 
     today = datetime.now(CN).date()
@@ -223,22 +225,32 @@ async def run(days, cfg):
     end = today.isoformat()
     mi = Client(cfg["MI_USER_ID"], cfg["MI_PASS_TOKEN"], region="cn")
     try:
+        cfg["stage"] = "小米连接"
         if not await mi.connect():
+            if mi.connect_failure:
+                cfg["stage"], error = mi.connect_failure
+                raise error
             raise ConnectionError("Mi login")
         with httpx.Client(base_url="https://intervals.icu/api/v1/athlete/0/",
                           auth=("API_KEY", cfg["INTERVALS_API_KEY"]), timeout=30) as api:
             if cfg["wellness"]:
+                cfg["stage"] = "小米每日健康读取"
                 rows = await collect(mi, start, end)
                 if rows:
+                    cfg["stage"] = "Intervals 每日健康写入"
                     api.put("wellness-bulk", json=rows).raise_for_status()
             if not cfg["activities"]:
                 return
             cache, sent = {}, set()
+            cfg["stage"] = "小米运动列表读取"
             async for w in mi.iter_workouts(start, end):
                 kind = sport(w.activity_type, cfg["cycling"])
                 if not kind or f"misync-{int(w.start_at.timestamp())}" in sent:
                     continue
+                cfg["stage"] = "小米运动详情读取"
                 points = await workout_points(mi, w, cache)
+                cfg["stage"] = "Intervals 活动查重与写入"
                 upload(api, sent, w, kind, points)
+                cfg["stage"] = "小米运动列表读取"
     finally:
         await mi.close()
