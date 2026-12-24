@@ -7,7 +7,7 @@
 先打开手机上的小米运动健康，确认手表记录已同步到小米云。
 
 1. 在电脑浏览器登录[小米账号](https://id.mi.com/)，完成手机确认等验证。
-2. 在同一浏览器打开[小米运动健康登录接口](https://account.xiaomi.com/pass/serviceLogin?_json=true&sid=miothealth)。若返回 JSON，复制 `userId` 和 `passToken` 的值，不含引号。该接口为非官方用法，可能只返回登录提示或错误码。不要分享完整响应。
+2. 在同一浏览器打开[小米运动健康登录接口](https://account.xiaomi.com/pass/serviceLogin?_json=true&sid=miothealth)。若返回 JSON，复制 `userId` 和 `passToken` 的值，不含引号。如果返回值没有passToken，则可以按F12打开开发者工具。查看application（应用程序）里的cookie，将passToken复制出来。
 3. 在 [Intervals.icu 设置](https://intervals.icu/settings)中生成或复制个人 API Key。
 
 ## 2. 配置自己的仓库
